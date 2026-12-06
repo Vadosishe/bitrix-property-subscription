@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CRM Field Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <!-- Bitrix24 JS SDK -->
+  <script src="https://api.bitrix24.com/api/v1/"></script>
+</head>
+<body>
+  <div class="app-container">
+    <div id="mainView">
+      <!-- Header -->
+      <header class="app-header">
+      <div class="logo-area">
+        <div class="logo-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z" stroke="url(#paint0_gradient)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M12 6V12L16 14" stroke="url(#paint0_gradient)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <defs>
+              <linearGradient id="paint0_gradient" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#8B5CF6"/>
+                <stop offset="1" stop-color="#EC4899"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="logo-text">
+          <h1>CRM Field Tracker</h1>
+          <span class="subtext">Умные уведомления об изменениях</span>
+        </div>
+      </div>
+      
+      <!-- Actions Area -->
+      <div class="header-actions" style="display: flex; align-items: center; gap: 10px;">
+        <button id="checkConnectionBtn" class="btn btn-secondary" style="padding: 0.45rem 1rem; font-size: 0.8rem; height: 32px;" title="Проверить связь и привязать ваши административные права">
+          Проверить связь
+        </button>
+        <div id="licenseBadge" class="license-badge badge-free">Free Version</div>
+      </div>
+    </header>
+
+    <div class="app-grid">
+      <!-- Left Column: Settings Form -->
+      <section class="card settings-card">
+        <div class="card-header">
+          <h2>Создать новую подписку</h2>
+          <p>Выберите объект и поле для отслеживания изменений</p>
+        </div>
+
+        <form id="subscribeForm" class="settings-form">
+          <div class="form-group">
+            <label for="entitySelect">1. Сущность Битрикс24</label>
+            <div class="select-wrapper">
+              <select id="entitySelect" required disabled>
+                <option value="">Загрузка сущностей...</option>
+              </select>
+              <div class="select-arrow"></div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="fieldSelect">2. Поле для отслеживания</label>
+            <div class="input-wrapper" style="margin-bottom: 8px;">
+              <input type="text" id="fieldSearchInput" placeholder="Поиск поля..." disabled>
+              <div class="input-glow"></div>
+            </div>
+            <div class="select-wrapper">
+              <select id="fieldSelect" required disabled>
+                <option value="">Сначала выберите сущность</option>
+              </select>
+              <div class="select-arrow"></div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="webhookInput">3. Целевой Webhook URL (POST)</label>
+            <div class="input-wrapper">
+              <input type="url" id="webhookInput" placeholder="https://yourserver.com/api/callback" required>
+              <div class="input-glow"></div>
+            </div>
+            <span class="field-hint">Сюда отправится JSON с описанием изменений</span>
+          </div>
+
+          <button type="submit" id="submitBtn" class="btn btn-primary" disabled>
+            <span>Активировать отслеживание</span>
+            <div class="btn-shine"></div>
+          </button>
+        </form>
+      </section>
+
+      <!-- Right Column: Active Subscriptions & License -->
+      <div class="side-column">
+        <!-- License Box -->
+        <section class="card license-card">
+          <div class="card-header">
+            <h3>Лицензионный ключ</h3>
+            <p>Активируйте PRO-версию для снятия ограничений</p>
+          </div>
+          <div class="license-form-group">
+            <div class="input-wrapper">
+              <input type="password" id="licenseKeyInput" placeholder="Введите ключ доступа (KEY-...)">
+              <div class="input-glow"></div>
+            </div>
+            <button id="activateLicenseBtn" class="btn btn-secondary">Активировать</button>
+          </div>
+          <div id="licenseStatusMsg" class="status-msg"></div>
+        </section>
+
+        <!-- Subscriptions List -->
+        <section class="card list-card">
+          <div class="card-header">
+            <h3>Активные подписки</h3>
+            <p>Список полей, изменения которых логируются</p>
+          </div>
+          <div class="subscriptions-list-container">
+            <div id="loadingList" class="loading-state">
+              <div class="spinner"></div>
+              <span>Загрузка списка подписок...</span>
+            </div>
+            <div id="emptyState" class="empty-state hidden">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="12" y1="8" x2="12" y2="12"/>
+                <line x1="12" y1="16" x2="12.01" y2="16"/>
+              </svg>
+              <p>Нет активных подписок</p>
+            </div>
+            <ul id="subscriptionsList" class="subscriptions-list">
+              <!-- Rendered dynamically -->
+            </ul>
+          </div>
+        </section>
+      </div>
+    </div>
+    </div>
+
+    <!-- History View (visible only in CRM detail tab placements) -->
+    <div id="historyView" class="hidden">
+      <section class="card history-card" style="margin: 0;">
+        <div class="card-header" style="margin-bottom: 1.5rem;">
+          <h2>История изменений полей</h2>
+          <p id="historyItemTitle">История полей для текущей сущности</p>
+        </div>
+        <div class="history-timeline-container">
+          <div id="historyLoading" class="loading-state">
+            <div class="spinner"></div>
+            <span>Загрузка истории изменений...</span>
+          </div>
+          <div id="historyEmptyState" class="empty-state hidden">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="8" x2="12" y2="12"/>
+              <line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            <p style="margin-top: 8px;">Нет записанной истории изменений</p>
+          </div>
+          <ul id="historyTimeline" class="history-timeline">
+            <!-- Rendered dynamically -->
+          </ul>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden">
+    <div class="toast-content">
+      <span id="toastIcon" class="toast-icon">✓</span>
+      <span id="toastText" class="toast-text">Действие выполнено</span>
+    </div>
+  </div>
+  
+  <script src="app.js"></script>
+</body>
+</html>
